@@ -1,66 +1,111 @@
 #include "ft_nm.h"
 
-static bool	parse_elf32(int fd)
+/* Find the first SHT_SYMTAB section header. The section header table itself
+ * is bounds-checked by the caller, so indexing shdr[1..e_shnum) is safe. */
+static const Elf64_Shdr	*find_symtab64(const Elf64_Shdr *shdr, uint16_t n)
 {
-	ssize_t		read_qty = 0;
-	Elf32_Ehdr	hdr = {0};
+	uint16_t	i;
 
-	if ((read_qty = read(fd, &hdr, sizeof(hdr))) < (ssize_t)sizeof(hdr)) {
-		LOG_MSG("couldn't read header, instead read %zu", read_qty)
-		return false;
-	}
-
-	return (true);
+	i = 0;
+	while (++i < n)
+		if (shdr[i].sh_type == SHT_SYMTAB)
+			return (shdr + i);
+	return (NULL);
 }
 
 static bool	parse_elf64(struct s_map *map, struct s_data *ctx)
 {
-	const Elf64_Ehdr*	hdr;
-	const Elf64_Shdr*	shdr;
-	int			idx = 0;
+	const Elf64_Ehdr	*hdr = (const Elf64_Ehdr *)map->base;
+	const Elf64_Shdr	*shdr;
+	const Elf64_Shdr	*symtab;
+	const Elf64_Shdr	*strtab_sh;
+	const Elf64_Sym		*sym;
+	size_t			i;
 
-	if (!m_inbounds(map, 0, sizeof(Elf64_Ehdr))) {
-		LOG_MSG("File doesn't have a ELF header");
-		return false;
-	}
-
-	// Parse ELF header
-	hdr = (const Elf64_Ehdr *)map->base;
-	if (!hdr->e_shnum || !hdr->e_shoff) {
-		LOG_MSG("No section header in ELF found")
+	if (!m_inbounds(map, 0, sizeof(Elf64_Ehdr)) || !hdr->e_shnum || !hdr->e_shoff
+		|| !m_inbounds(map, hdr->e_shoff, (size_t)hdr->e_shnum * sizeof(*shdr))) {
+		LOG_MSG("no/invalid section header table")
 		return false;
 	}
 	shdr = (const Elf64_Shdr *)(map->base + hdr->e_shoff);
-
-	// Get .symtab section
-	const Elf64_Shdr *tmp = NULL, *symtab_shdr = NULL;
-	while (shdr && ++idx < hdr->e_shnum) {
-		tmp = shdr + idx;
-		if (tmp->sh_type == SHT_SYMTAB)
-			symtab_shdr = tmp;
+	symtab = find_symtab64(shdr, hdr->e_shnum);
+	if (!symtab || symtab->sh_entsize == 0 || symtab->sh_link >= hdr->e_shnum) {
+		LOG_MSG("no usable symbol table")
+		return true;
 	}
-	if (!symtab_shdr) {
-		LOG_MSG("Symbol table not found")
+	strtab_sh = shdr + symtab->sh_link;
+	if (!m_inbounds(map, symtab->sh_offset, symtab->sh_size)
+		|| !m_inbounds(map, strtab_sh->sh_offset, strtab_sh->sh_size)) {
+		LOG_MSG("symbol or string table out of bounds")
 		return false;
 	}
-
-	size_t symcount = symtab_shdr->sh_size / symtab_shdr->sh_entsize;
-	ctx->symbols = ft_calloc(symcount + 1, sizeof(*ctx->symbols));
+	ctx->sym_count = symtab->sh_size / symtab->sh_entsize;
+	ctx->symbols = ft_calloc(ctx->sym_count + 1, sizeof(*ctx->symbols));
 	if (!ctx->symbols) {
-		LOG_SYS("ft_calloc(%zu, %zu)", symcount + 1, sizeof(*ctx->symbols));
+		LOG_SYS("ft_calloc")
 		return false;
 	}
+	sym = (const Elf64_Sym *)(map->base + symtab->sh_offset);
+	i = 0;
+	while (i < ctx->sym_count) {
+		parse_elf_symbols64((const char *)(map->base + strtab_sh->sh_offset),
+			sym + i, ctx->symbols + i);
+		i++;
+	}
+	return true;
+}
 
-	const Elf64_Shdr *strtbl_shdr = shdr + symtab_shdr->sh_link;
-	const Elf64_Sym *sym_cur = (const Elf64_Sym *)(map->base + symtab_shdr->sh_offset);
-	const Elf64_Sym *sym_end = sym_cur + symcount;
-	const char *strtab = (const char *)(map->base + strtbl_shdr->sh_offset);
-	idx = 0;
-	while (sym_cur < sym_end)
-		parse_elf_symbols64(strtab, sym_cur++, ctx->symbols + idx++);
-	ctx->sym_count = idx;
+static const Elf32_Shdr	*find_symtab32(const Elf32_Shdr *shdr, uint16_t n)
+{
+	uint16_t	i;
 
-	return (true);
+	i = 0;
+	while (++i < n)
+		if (shdr[i].sh_type == SHT_SYMTAB)
+			return (shdr + i);
+	return (NULL);
+}
+
+static bool	parse_elf32(struct s_map *map, struct s_data *ctx)
+{
+	const Elf32_Ehdr	*hdr = (const Elf32_Ehdr *)map->base;
+	const Elf32_Shdr	*shdr;
+	const Elf32_Shdr	*symtab;
+	const Elf32_Shdr	*strtab_sh;
+	const Elf32_Sym		*sym;
+	size_t			i;
+
+	if (!m_inbounds(map, 0, sizeof(Elf32_Ehdr)) || !hdr->e_shnum || !hdr->e_shoff
+		|| !m_inbounds(map, hdr->e_shoff, (size_t)hdr->e_shnum * sizeof(*shdr))) {
+		LOG_MSG("no/invalid section header table")
+		return false;
+	}
+	shdr = (const Elf32_Shdr *)(map->base + hdr->e_shoff);
+	symtab = find_symtab32(shdr, hdr->e_shnum);
+	if (!symtab || symtab->sh_entsize == 0 || symtab->sh_link >= hdr->e_shnum) {
+		LOG_MSG("no usable symbol table")
+		return true;
+	}
+	strtab_sh = shdr + symtab->sh_link;
+	if (!m_inbounds(map, symtab->sh_offset, symtab->sh_size)
+		|| !m_inbounds(map, strtab_sh->sh_offset, strtab_sh->sh_size)) {
+		LOG_MSG("symbol or string table out of bounds")
+		return false;
+	}
+	ctx->sym_count = symtab->sh_size / symtab->sh_entsize;
+	ctx->symbols = ft_calloc(ctx->sym_count + 1, sizeof(*ctx->symbols));
+	if (!ctx->symbols) {
+		LOG_SYS("ft_calloc")
+		return false;
+	}
+	sym = (const Elf32_Sym *)(map->base + symtab->sh_offset);
+	i = 0;
+	while (i < ctx->sym_count) {
+		parse_elf_symbols32((const char *)(map->base + strtab_sh->sh_offset),
+			sym + i, ctx->symbols + i);
+		i++;
+	}
+	return true;
 }
 
 bool	parse_elf(int fd, struct s_data *ctx)
@@ -86,12 +131,12 @@ bool	parse_elf(int fd, struct s_data *ctx)
 		return false;
 	}
 
-	switch(elf_ident[EI_CLASS]) {
+	switch (elf_ident[EI_CLASS]) {
 	case (ELFCLASS64):
 		ret = parse_elf64(map, ctx);
 		break;
 	case (ELFCLASS32):
-		ret = parse_elf32(fd);
+		ret = parse_elf32(map, ctx);
 		break;
 	default:
 		ret = false;

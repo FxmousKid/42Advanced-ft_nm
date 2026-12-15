@@ -20,6 +20,7 @@ SRC_FILES_NAMES += parser/parse_elf.c
 SRC_FILES_NAMES += parser/parse_elf_symbols.c
 
 SRC_FILES_NAMES += display/display.c
+SRC_FILES_NAMES += display/sort.c
 
 SRC_FILES_NAMES += utils/utils.c
 SRC_FILES_NAMES += utils/map_utils.c
@@ -37,8 +38,11 @@ DEP_FILES := $(OBJ_FILES:.o=.d)
 
 #<><><><><><><> Variables <><><><><><><><><><><><><><><><><>
 NAME 	:= ft_nm
-CC 	:= cc
-IFLAGS	:= -I $(INC_DIR) -I $(LIBFT_DIR)/includes/
+CC 		:= cc
+ifeq ($(shell uname), Darwin)
+	ELF_INC := "-I/usr/local/include"
+endif
+IFLAGS	:= -I $(INC_DIR) -I $(LIBFT_DIR)/includes/ $(ELF_INC)
 CFLAGS 	:= -gdwarf-4 -Wall -Wextra -Werror $(IFLAGS) -MMD -MP -DLOGFILE_PATH=\"$(LOGFILE)\" -g3
 LFLAGS 	:= libft/libft.a 
 MKDIR 	:= mkdir -p
@@ -48,8 +52,8 @@ ECHO	:= printf '%b\n'
 BLUE	:= \033[34m
 BROWN	:= \033[33m
 GREEN	:= \033[32m
-RED	:= \033[31m
-NC	:= \033[0m
+RED		:= \033[31m
+NC		:= \033[0m
 
 #<><><><><><><> Recipes <><><><><><><><><><><><><><><><><><>
 

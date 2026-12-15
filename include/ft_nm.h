@@ -120,9 +120,13 @@ bool		parse_cli(struct s_data *ctx, int *argc, char *argv[]);
 void		parse_elf_symbols64(const char *strtab,
 				    const Elf64_Sym *sym_elf,
 				    struct s_symbol *sym);
+void		parse_elf_symbols32(const char *strtab,
+				    const Elf32_Sym *sym_elf,
+				    struct s_symbol *sym);
 
 // ft_nm
 void		display_symbols(struct s_data *ctx);
+void		sort_symbols(struct s_data *ctx);
 bool		parse_elf(int fd, struct s_data *ctx);
 
 #endif

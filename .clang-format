@@ -1,0 +1,55 @@
+---
+# Recreates the hand-formatted 42 ft_nm style.
+BasedOnStyle: LLVM
+Standard: c99
+UseTab: Always
+IndentWidth: 8
+TabWidth: 8
+ContinuationIndentWidth: 8
+BreakBeforeBraces: Stroustrup
+BraceWrapping:
+  AfterFunction: true
+  AfterControlStatement: false
+  AfterClass: false
+  AfterStruct: false
+  AfterEnum: false
+  BeforeElse: false
+  SplitEmptyFunction: false
+  SplitEmptyRecord: false
+  SplitEmptyNamespace: false
+AllowShortBlocksOnASingleLine: Never
+AllowShortFunctionsOnASingleLine: None
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortCaseLabelsOnASingleLine: false
+ColumnLimit: 0
+ReflowComments: false
+KeepEmptyLinesAtTheStartOfBlocks: true
+MaxEmptyLinesToKeep: 4
+IndentCaseLabels: true
+PointerAlignment: Right
+DerivePointerAlignment: false
+AlignConsecutiveDeclarations: Consecutive
+AlignTrailingComments: true
+BreakStringLiterals: false
+AlignEscapedNewlines: DontAlign
+SortIncludes: Never
+IncludeBlocks: Preserve
+IndentPPDirectives: None
+SpaceBeforeParens: ControlStatements
+SpaceBeforeParensOptions:
+  AfterControlStatements: true
+  AfterFunctionDeclarationName: false
+  AfterFunctionDefinitionName: false
+  AfterFunctionCallName: false
+  AfterIfMacros: true
+  BeforeTrailingComments: true
+SpaceAfterCStyleCast: false
+SpacesInParentheses: false
+SpacesInCStyleCastParentheses: false
+SpaceBeforeAssignmentOperators: true
+SpaceBeforeRangeBasedForLoopColon: false
+SpaceBeforeSquareBrackets: false
+StatementMacros:
+  - LOG_MSG
+  - LOG_SYS

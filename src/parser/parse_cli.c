@@ -43,8 +43,9 @@ static bool	opts_handle(struct s_data *ctx, int opt, char *argv[])
 	// Unknown opts
 	case '?':
 		LOG_MSG("Unkown option '%s'", argv[optind]);
-		fprintf(stderr, "Check usage with -h, --help\n");
-		ctx->exit_code = false;
+		fprintf(stderr, "%s: invalid option -- check usage with -h, --help\n",
+			PROG_NAME);
+		ctx->exit_code = true;
 		return false;
 
 	// if no option provided

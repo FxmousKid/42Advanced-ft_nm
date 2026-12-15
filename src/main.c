@@ -22,50 +22,49 @@ static bool	free_and_clear_data(struct s_data *ctx)
 	return true;
 }
 
+/* Process one file. Like nm, diagnostics go to stderr (never stdout, which is
+ * reserved for the symbol list) and a failure here does not stop the remaining
+ * files from being processed. The map/symbols are always released before we
+ * return so the next file starts from a clean context. */
 static bool	ft_nm(struct s_data *ctx)
 {
-	int fd = open(ctx->target_file, O_RDONLY);
+	int	fd;
+
+	fd = open(ctx->target_file, O_RDONLY);
 	if (fd < 0) {
-		LOG_SYS("open(%s, O_RDONLY)", ctx->target_file);
-		ft_printf("%s: error: %s: %s\n", PROG_NAME, ctx->target_file, strerror(errno));
-		write(1, "\n", 1);
+		LOG_SYS("open(%s, O_RDONLY)", ctx->target_file)
+		dprintf(2, "%s: '%s': %s\n", PROG_NAME, ctx->target_file,
+			strerror(errno));
 		return false;
 	}
 	if (ctx->total_files > 1)
-		ft_printf("%s\n", ctx->target_file);
+		ft_printf("\n%s:\n", ctx->target_file);
 	if (!parse_elf(fd, ctx)) {
-		write(1, "\n", 1);
+		dprintf(2, "%s: %s: file format not recognized\n", PROG_NAME,
+			ctx->target_file);
 		close(fd);
+		free_and_clear_data(ctx);
 		return false;
 	}
 	display_symbols(ctx);
 	close(fd);
-	return free_and_clear_data(ctx);;
+	return free_and_clear_data(ctx);
 }
 
 int	main(int argc, char *argv[])
 {
 	struct s_data	ctx = {0};
-	char		*default_target_file = DEFAULT_TARGET_FILE;
+	char * const	default_target_file = DEFAULT_TARGET_FILE;
+	bool		ret = true;
 
 	parse_cli(&ctx, &argc, argv);
-	/*ctx now looks something like this :
-	* ctx.target_files == {"file1", ..., NULL} // no allocation used, we took argv
-	* ctx.target_file = {0} (the buffer is null-fileld, to be filled in while-loop)
-	* ctx.exit_code = 0 // else we would exit earlier 
-	* */
-
-	// if no files specified, use default
 	if (!*ctx.target_files)
 		*ctx.target_files = default_target_file;
-
-	// while there are files to process, process them
 	while (*ctx.target_files) {
 		ft_strlcpy(ctx.target_file, *ctx.target_files, sizeof(ctx.target_file));
 		if (!ft_nm(&ctx))
-			return (EXIT_FAILURE);
+			ret = false;
 		ctx.target_files++;
 	}
-
-	return (EXIT_SUCCESS);
+	return (ret ? EXIT_SUCCESS : EXIT_FAILURE);
 }
