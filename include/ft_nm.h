@@ -7,14 +7,15 @@
 # include <unistd.h>
 # include <errno.h> // IWYU pragma: keep
 # include <string.h> // IWYU pragma: keep
+# include <ctype.h>
+# include <locale.h>
 # include <stdbool.h>
 # include <getopt.h>
 # include <elf.h>
 # include <inttypes.h>
+# include <limits.h>
 # include <sys/stat.h>
 # include <sys/mman.h>
-
-# include "libft.h" // IWYU pragma: keep
 
 # define PROG_NAME "ft_nm"
 # define STRINGIFY(x) #x

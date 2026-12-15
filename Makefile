@@ -4,7 +4,6 @@ ROOT		= $(abspath $(CURDIR))
 SRC_DIR 	= $(ROOT)/src/
 BUILD_DIR 	= $(ROOT)/build/
 INC_DIR 	= $(ROOT)/include/
-LIBFT_DIR 	= $(ROOT)/libft/
 TEST_DIR	= $(ROOT)/test/
 
 LOGFILE		:= $(ROOT)/nm.log
@@ -42,9 +41,8 @@ CC 		:= cc
 ifeq ($(shell uname), Darwin)
 	ELF_INC := "-I/usr/local/include"
 endif
-IFLAGS	:= -I $(INC_DIR) -I $(LIBFT_DIR)/includes/ $(ELF_INC)
+IFLAGS	:= -I $(INC_DIR) $(ELF_INC)
 CFLAGS 	:= -gdwarf-4 -Wall -Wextra -Werror $(IFLAGS) -MMD -MP -DLOGFILE_PATH=\"$(LOGFILE)\" -g3
-LFLAGS 	:= libft/libft.a 
 MKDIR 	:= mkdir -p
 RM_RF 	:= rm -rf
 ECHO	:= printf '%b\n'
@@ -61,25 +59,21 @@ NC		:= \033[0m
 $(BUILD_DIR)%.o : $(SRC_DIR)%.c
 	@$(MKDIR) $(dir $@)
 	@$(ECHO) "$(BLUE)[CMP] Compiling \b$(subst $(ROOT)/, ,$<)...$(NC)"
-	@$(CC) -c $(CFLAGS) $< -o $@ 
+	@$(CC) -c $(CFLAGS) $< -o $@
 
 
 # This is to add the .d files as dependencies for linking
 -include $(DEP_FILES)
 
-re : fclean all 
+re : fclean all
 
 $(NAME) : $(OBJ_FILES)
-	@$(ECHO) "$(BROWN)[BLD] Building libft static library...$(NC)"
-	@$(MAKE) --no-print-directory -s -C $(LIBFT_DIR) all
-	@$(ECHO) "$(GREEN)[BLD] successfully built libft.$(NC)"	
-
 	@$(ECHO) "$(BROWN)[BLD] Building $(NAME) executable...$(NC)"
-	@$(CC) $^ -o $(NAME) $(LFLAGS)
+	@$(CC) $^ -o $(NAME)
 	@$(ECHO) "$(GREEN)[BLD] Executable built successfully.$(NC)"
 
 
-all : $(NAME) 
+all : $(NAME)
 
 test :
 	@$(ECHO) "$(BROWN)[BLD] Building test binary...$(NC)"
@@ -88,13 +82,12 @@ test :
 	@$(ECHO) "$(GREEN)[BLD] successfully built test binary...$(NC)"
 
 
-clean : 
+clean :
 	@$(ECHO) "$(BROWN)[CLN] Cleaning object and dependency files...$(NC)"
 	@$(RM) $(DEP_FILES) $(OBJ_FILES)
 	@$(ECHO) "$(GREEN)[CLN] Clean complete.$(NC)"
 
-fclean : 
-	@$(MAKE) --no-print-directory -s -C $(LIBFT_DIR) fclean
+fclean :
 	@$(ECHO) "$(BROWN)[CLN] Cleaning object, dependency files, and library...$(NC)"
 	@$(RM_RF) $(BUILD_DIR) $(NAME)
 	@$(ECHO) "$(GREEN)[CLN] Clean complete.$(NC)"

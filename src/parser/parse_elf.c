@@ -40,9 +40,9 @@ static bool	parse_elf64(struct s_map *map, struct s_data *ctx)
 		return false;
 	}
 	ctx->sym_count = symtab->sh_size / symtab->sh_entsize;
-	ctx->symbols = ft_calloc(ctx->sym_count + 1, sizeof(*ctx->symbols));
+	ctx->symbols = calloc(ctx->sym_count + 1, sizeof(*ctx->symbols));
 	if (!ctx->symbols) {
-		LOG_SYS("ft_calloc")
+		LOG_SYS("calloc")
 		return false;
 	}
 	sym = (const Elf64_Sym *)(map->base + symtab->sh_offset);
@@ -93,9 +93,9 @@ static bool	parse_elf32(struct s_map *map, struct s_data *ctx)
 		return false;
 	}
 	ctx->sym_count = symtab->sh_size / symtab->sh_entsize;
-	ctx->symbols = ft_calloc(ctx->sym_count + 1, sizeof(*ctx->symbols));
+	ctx->symbols = calloc(ctx->sym_count + 1, sizeof(*ctx->symbols));
 	if (!ctx->symbols) {
-		LOG_SYS("ft_calloc")
+		LOG_SYS("calloc")
 		return false;
 	}
 	sym = (const Elf32_Sym *)(map->base + symtab->sh_offset);

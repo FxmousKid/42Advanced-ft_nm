@@ -47,13 +47,13 @@ static char	get_symbol_type(struct s_data *ctx, struct s_symbol *sym)
 		return 'C';
 	/* A symbol in a (non-alloc) debugging section is an 'N', not an 'n'. For
 	 * section symbols sym->name has already been set to the section name. */
-	if (c == 'n' && ft_strncmp(sym->name, ".debug", 6) == 0)
+	if (c == 'n' && strncmp(sym->name, ".debug", 6) == 0)
 		return 'N';
 	/* Uppercase for a global binding. A source-file symbol ('a', STT_FILE) is
 	 * always local and must stay lowercase; a *global* absolute symbol becomes
 	 * 'A', which is why we gate on the type, not on the letter. */
 	if (bind == STB_GLOBAL && ELF64_ST_TYPE(sym->info) != STT_FILE)
-		return ft_toupper(c);
+		return toupper(c);
 	return c;
 }
 
@@ -88,9 +88,9 @@ static bool	can_display_symbol(struct s_data *ctx, struct s_symbol *sym)
  * 64-bit and 8 wide for 32-bit — exactly like GNU nm.
  *
  * We intentionally do our own hex formatting and emit every line through
- * ft_printf (which writes straight to fd 1). Mixing printf (buffered stdio)
- * with ft_printf (unbuffered write) reorders the output when stdout is not a
- * TTY: stdio holds the values back and flushes them all at program exit. */
+ * dprintf(1, ...) (a direct write to fd 1, no stdio buffering). Mixing a
+ * buffered printf with an unbuffered write on fd 1 reorders the output when
+ * stdout is not a TTY: stdio holds the values back and flushes them at exit. */
 static void	format_value(char *buf, struct s_symbol *sym)
 {
 	const char	*hex = "0123456789abcdef";
@@ -164,7 +164,7 @@ void	display_symbols(struct s_data *ctx)
 	while (i < ctx->sym_count) {
 		if (can_display_symbol(ctx, sym)) {
 			format_value(value, sym);
-			ft_printf("%s %c %s\n", value, get_symbol_type(ctx, sym),
+			dprintf(1, "%s %c %s\n", value, get_symbol_type(ctx, sym),
 				sym->name);
 		}
 		sym++;

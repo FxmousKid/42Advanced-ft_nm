@@ -1,6 +1,7 @@
 #include "ft_nm.h"
 
-/* nm sorts symbols alphabetically by name by default (strcmp order).
+/* nm sorts symbols by name by default with strcoll, so the order follows the
+ * locale collation order, exactly like binutils nm (which sets LC_COLLATE).
  * We use a stable, O(n log n) merge sort so that:
  *   - equal names keep their original symbol-table order (deterministic),
  *   - -r simply flips the comparison,
@@ -11,7 +12,7 @@ static int	sym_cmp(const struct s_symbol *a, const struct s_symbol *b,
 {
 	int	diff;
 
-	diff = strcmp(a->name, b->name);
+	diff = strcoll(a->name, b->name);
 	if (reverse)
 		return -diff;
 	return diff;
@@ -59,9 +60,9 @@ void	sort_symbols(struct s_data *ctx)
 
 	if (FT_NM_EXTRACT_OPT(ctx->options, FT_NM_OPT_p) || ctx->sym_count < 2)
 		return ;
-	tmp = ft_calloc(ctx->sym_count, sizeof(*tmp));
+	tmp = calloc(ctx->sym_count, sizeof(*tmp));
 	if (!tmp) {
-		LOG_SYS("ft_calloc")
+		LOG_SYS("calloc")
 		return ;
 	}
 	msort(ctx->symbols, tmp, 0, ctx->sym_count,
