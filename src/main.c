@@ -54,12 +54,12 @@ static bool	ft_nm(struct s_data *ctx)
 int	main(int argc, char *argv[])
 {
 	struct s_data	ctx = {0};
-	char * const	default_target_file = DEFAULT_TARGET_FILE;
+	char		*default_target_files[] = {DEFAULT_TARGET_FILE, NULL};
 	bool		ret = true;
 
 	parse_cli(&ctx, &argc, argv);
 	if (!*ctx.target_files)
-		*ctx.target_files = default_target_file;
+		ctx.target_files = default_target_files;
 	while (*ctx.target_files) {
 		ft_strlcpy(ctx.target_file, *ctx.target_files, sizeof(ctx.target_file));
 		if (!ft_nm(&ctx))
